@@ -1,0 +1,428 @@
+<!DOCTYPE html> 
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ordena las imágenes</title>
+
+<style>
+body{
+font-family:Arial,sans-serif;
+background:#040426;
+margin:0;
+padding:20px;
+text-align:center;
+}
+
+/* 🎓 CONTENEDOR TIPO HOT POTATOES */
+.exercise-box{
+background:#0a2a4f;
+border-radius:14px;
+padding:20px 25px;
+margin:20px auto;
+width:fit-content;
+}
+
+.piece:hover{
+box-shadow:0 0 10px #39ff14;
+border-radius:6px;
+}
+
+.header{
+display:flex;
+flex-direction:column; /* 👈 clave */
+align-items:center;
+text-align:center;
+gap:6px; /* espacio entre líneas */
+margin-bottom:15px;
+}
+
+.header h1{
+margin:0;
+font-size:28px;
+color:#e2e8f0;
+letter-spacing:0.5px;
+}
+
+.header p{
+max-width:500px;
+margin:0;
+line-height:1.4;
+color:#cbd5e1;
+font-size:14px;
+}
+
+audio{
+height:32px;
+transform:scale(1.1);
+}
+
+:root{
+--image-size:107px;
+}
+
+.board{
+display:flex;
+align-items:center;
+margin:0 auto;
+width:fit-content;
+background:white;
+padding:10px;
+border-radius:10px;
+gap:0px;
+position:relative;
+margin-bottom:10px;
+}
+
+.fixed-piece img,
+.piece img{
+height:var(--image-size);
+width:auto;
+display:block;
+pointer-events:none;
+}
+
+.piece{
+display:flex;
+align-items:center;
+justify-content:center;
+cursor:pointer;
+}
+
+.pieces{
+display:flex;
+justify-content:center;
+gap:15px;
+flex-wrap:wrap;
+margin-top:10px;
+}
+
+.controls{
+margin-top:10px;
+}
+
+button{
+padding:8px 16px;
+font-size:14px;
+border:none;
+border-radius:6px;
+background:#222;
+color:white;
+cursor:pointer;
+margin:3px;
+}
+
+#verifyBtn{
+background:#f97316;
+font-weight:bold;
+}
+
+#attempts{
+margin-top:6px;
+font-size:14px;
+color:white;
+}
+
+/* ✔️ PALOMITA */
+#successMark{
+position:absolute;
+right:-50px;
+top:50%;
+transform:translateY(-50%) scale(0);
+font-size:35px;
+color:#39ff14;
+transition:transform 0.4s ease;
+}
+
+#successMark.show{
+transform:translateY(-50%) scale(1.2);
+}
+
+.footer-credits{
+position:fixed;
+bottom:6px;
+left:12px;
+font-size:10px;
+color:#a8b3c2;
+}
+.overlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.4);
+display:flex;
+align-items:center;
+justify-content:center;
+opacity:0;
+pointer-events:none;
+transition:opacity 0.4s;
+}
+
+.overlay-content{
+background:white;
+padding:30px 50px;
+border-radius:12px;
+font-size:22px;
+transform:translateY(40px);
+animation:fadeDown 0.3s ease;
+}
+/* 🎨 COLORES DEL MENSAJE */
+.overlay-content.success{
+background:#409E19;
+color:white;
+font-weight:bold;
+box-shadow:0 0 15px #409E19;
+}
+
+.overlay-content.error{
+background:#ef4444;
+color:white;
+}
+
+.overlay-content.warning{
+background:#facc15;
+color:black;
+}
+
+@keyframes fadeDown{
+from{
+opacity:0;
+transform:translateY(10px);
+}
+to{
+opacity:1;
+transform:translateY(40px);
+}
+}
+
+.show{
+opacity:1;
+pointer-events:auto;
+}
+
+.puzzle-box{
+border:2px solid #39ff14;
+border-radius:14px;
+padding:12px;
+margin-bottom:15px;
+box-shadow:0 0 20px rgba(57,255,20,0.25);
+display:inline-block;
+}
+.puzzle-box.success{
+border-color:#22c55e;
+box-shadow:0 0 25px rgba(34,197,94,0.6);
+}
+.puzzle-box.error{
+border-color:#ef4444;
+box-shadow:0 0 25px rgba(239,68,68,0.6);
+}
+.fixed-piece{
+cursor:pointer;
+}
+
+.fixed-piece:hover{
+box-shadow:0 0 8px #39ff14;
+border-radius:6px;
+}
+</style>
+</head>
+
+<body>
+<div class="header">
+
+<h1 id="mainTitle">Escucha el audio y ordena las imágenes dando clic en ellas</h1>
+
+<p>
+Construye correctamente la secuencia
+</p>
+
+<audio id="modelPlayer" controls>
+<source src="modelo.mp3" type="audio/mpeg">
+</audio>
+
+</div>
+<div class="exercise-box">
+
+
+
+<div class="puzzle-box">
+
+<div class="board" id="board">
+<div class="fixed-piece" id="piece0">
+<img src="0.png">
+</div>
+<div id="successMark">✔</div>
+</div>
+
+</div>
+
+<div class="pieces" id="piecesContainer"></div>
+
+<div class="controls">
+<button id="verifyBtn" onclick="checkOrder()">Verificar</button>
+<button id="undoBtn" onclick="undoMove()">Deshacer último movimiento</button>
+<button onclick="resetGame()">Reiniciar</button>
+<div id="attempts">Intentos: 0</div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+// (tu JS EXACTAMENTE IGUAL — no se toca)
+const correctOrder=[1,2,3,4];
+const distractors=[5,6];
+
+let attempts=0;
+let gameFinished=false;
+let moveHistory=[];
+
+const board=document.getElementById("board");
+const piecesContainer=document.getElementById("piecesContainer");
+
+const clickSound=new Audio("click.mp3");
+const successSound=new Audio("success.mp3");
+const wrongSound=new Audio("error.mp3");
+document.getElementById("piece0").addEventListener("click",()=>{
+new Audio("0.mp3").play();
+});
+
+let pieces=[...correctOrder,...distractors];
+pieces.sort(()=>Math.random()-0.5);
+
+pieces.forEach(num=>{
+const div=document.createElement("div");
+div.classList.add("piece");
+div.dataset.id=num;
+div.innerHTML=`<img src="${num}.png">`;
+
+div.addEventListener("click",()=>{
+// 🔊 SIEMPRE suena
+new Audio(num+".mp3").play();
+
+if(gameFinished)return;
+
+// 🔊 reproducir sonido SIEMPRE
+new Audio(num+".mp3").play();
+
+// 🧠 SI YA ESTÁ EN EL BOARD → NO mover
+if(div.parentElement === board){
+return;
+}
+
+// 👉 SI VIENE DE ABAJO → SÍ agregar
+board.appendChild(div);
+
+// guardar historial
+moveHistory.push(div);
+
+// limitar piezas
+limitPieces();
+
+// sonido click
+clickSound.currentTime=0;
+clickSound.play();
+
+});
+
+piecesContainer.appendChild(div);
+});
+
+function limitPieces(){
+const pieces=[...board.querySelectorAll(".piece")];
+if(pieces.length>correctOrder.length){
+const extra=pieces[pieces.length-1];
+piecesContainer.appendChild(extra);
+moveHistory=moveHistory.filter(p=>p!==extra);
+}
+}
+
+function undoMove(){
+if(moveHistory.length===0)return;
+const last=moveHistory.pop();
+piecesContainer.appendChild(last);
+}
+
+function resetGame(){
+location.reload();
+}
+
+function checkOrder(){
+
+if(gameFinished){
+successSound.play();
+launchConfetti();
+showOverlay("¡Correcto!");
+return;
+}
+
+attempts++;
+document.getElementById("attempts").textContent="Intentos: "+attempts;
+const puzzleBox = document.querySelector(".puzzle-box");
+puzzleBox.classList.remove("success","error");
+
+const current=[...board.querySelectorAll(".piece")]
+.map(p=>parseInt(p.dataset.id));
+
+if(current.length!==correctOrder.length){
+wrongSound.play();
+showOverlay("Completa la serie","warning");
+puzzleBox.classList.add("error"); /* 👈 NUEVO */
+return;
+}
+
+if(JSON.stringify(current)===JSON.stringify(correctOrder)){
+
+successSound.play();
+showOverlay("¡Correcto! Felicidades!!","success");
+gameFinished=true;
+
+document.getElementById("undoBtn").disabled=true;
+document.getElementById("successMark").classList.add("show");
+document.querySelector(".puzzle-box").classList.add("success");
+
+launchConfetti();
+
+}else{
+
+wrongSound.play();
+showOverlay("Hay al menos una nota equivocada","error");
+puzzleBox.classList.add("error"); /* 👈 NUEVO */
+
+}
+}
+
+function launchConfetti(){
+confetti({particleCount:120,spread:80,origin:{y:0.6}});
+}
+function showOverlay(text,type="success"){
+const overlay=document.getElementById("overlay");
+const msg=document.getElementById("overlayMessage");
+
+msg.textContent=text;
+
+/* limpiar clases previas */
+msg.classList.remove("success","error","warning");
+
+/* agregar la nueva */
+msg.classList.add(type);
+
+overlay.classList.add("show");
+
+setTimeout(()=>{
+overlay.classList.remove("show");
+},2400);
+}
+</script>
+
+<div class="footer-credits">
+© 2026 DTI · Arturo Hernández Maldonado · rdidacticosmusica@gmail.com
+</div>
+<div class="overlay" id="overlay">
+  <div class="overlay-content" id="overlayMessage"></div>
+</div>
+</body>
+</html>
